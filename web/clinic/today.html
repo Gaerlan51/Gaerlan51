@@ -26,6 +26,7 @@
       <a class="navlink" href="./messages.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Messages</a>
       <a class="navlink" href="./records.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h5l2 3h9v11H4z"/></svg>Records</a>
       <a class="navlink" href="./certificate.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>Documents<span class="navlink__badge">2</span></a>
+      <a class="navlink" href="./schedule.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4"/><path d="M8 13h3M8 17h3"/></svg>Clinic days</a>
     </div>
     <div class="sidenav__user">
       <span class="av" aria-hidden="true">AR</span>
@@ -54,8 +55,16 @@
         <span class="rota__city" data-rota-city="next">Cagayan de Oro</span>
         <span class="rota__when" data-rota-when="next">Mon 28 Sep – Sat 3 Oct</span>
       </div>
-      <p class="rota__note">The clinic alternates weekly. No Las Piñas slot exists next week, and no Cagayan de Oro slot exists this one.</p>
+      <p class="rota__note">The clinic alternates weekly, and a slot only exists in the city of that week. Holidays and swapped weeks come from <a href="./schedule.html">Clinic days</a>.</p>
     </div>
+
+    <section class="panel">
+      <div class="panel__head">
+        <h2>Closures coming up</h2>
+        <a class="panel__hint" href="./schedule.html">Edit clinic days</a>
+      </div>
+      <div class="stack" style="gap: .4rem;" data-closures></div>
+    </section>
 
     <div class="notice notice--warn">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3v6M15 3v6M6 9h12v3a6 6 0 0 1-12 0z"/><path d="M12 18v3"/></svg>
@@ -180,6 +189,7 @@
   </main>
 </div>
 
+<script src="assets/schedule.js"></script>
 <script src="assets/clinic.js"></script>
 </body>
 </html>

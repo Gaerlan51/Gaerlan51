@@ -23,10 +23,58 @@
      anchor to the first Monday of the new pattern and it is right again. */
   var ANCHOR = { y: 2026, m: 8, d: 7 };            // Mon 7 Sep 2026, Las Pinas
   var CITIES = ["Las Pi\u00f1as", "Cagayan de Oro"];
+  var SHUT = "Closed";
   var DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
   var MONTHS = ["January", "February", "March", "April", "May", "June", "July",
                 "August", "September", "October", "November", "December"];
   var SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+  /* --- the exceptions ------------------------------------------------------ */
+  /* assets/schedule.js is the front desk's file: holidays and the odd week that
+     does not follow the alternation. It is read, never written, and a page that
+     loads without it simply has no exceptions. Everything below treats "closed"
+     as a real state rather than a city, so a shut day shows no slots and no
+     city anywhere, instead of quietly advertising the rotation's answer. */
+  var SCHEDULE = window.CLINIC_SCHEDULE || {};
+
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+
+  function ymd(date) {
+    return date.getFullYear() + "-" + pad(date.getMonth() + 1) + "-" + pad(date.getDate());
+  }
+
+  /* Strict, and local: a typo is dropped rather than shifting the calendar by a
+     day or a month. Date.parse would read "2026-13-40" and happily roll it on. */
+  function parseYmd(text) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(text || "").trim());
+    if (!m) return null;
+    var d = new Date(+m[1], +m[2] - 1, +m[3]);
+    return d.getFullYear() === +m[1] && d.getMonth() === +m[2] - 1 && d.getDate() === +m[3] ? d : null;
+  }
+
+  function cityNamed(text) {
+    var want = String(text || "").trim().toLowerCase();
+    if (want === "closed") return null;
+    for (var i = 0; i < CITIES.length; i++) {
+      if (CITIES[i].toLowerCase() === want) return CITIES[i];
+    }
+    return undefined;                              // not a city and not "Closed"
+  }
+
+  var closedDays = {};                             // "YYYY-MM-DD" -> note
+  (SCHEDULE.closed || []).forEach(function (entry) {
+    var date = parseYmd(entry && entry.date);
+    if (date) closedDays[ymd(date)] = (entry.note || "").toString().trim();
+  });
+
+  var weekPlans = {};                              // Monday "YYYY-MM-DD" -> plan
+  (SCHEDULE.weeks || []).forEach(function (entry) {
+    var monday = parseYmd(entry && entry.monday);
+    if (!monday || monday.getDay() !== 1) return;  // only a real Monday names a week
+    var city = cityNamed(entry.city);
+    if (city === undefined) return;
+    weekPlans[ymd(monday)] = { city: city, note: (entry.note || "").toString().trim() };
+  });
 
   function mondayOf(date) {
     var d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
@@ -48,16 +96,37 @@
     return Math.round((m - a) / 604800000);
   }
 
-  function cityOf(monday) {
-    return CITIES[((weekIndex(monday) % 2) + 2) % 2];
+  /* The week as the pages see it: an override if the front desk set one, the
+     alternation otherwise. city is null for a week with no clinic at all. */
+  function weekPlan(monday) {
+    var plan = weekPlans[ymd(monday)];
+    if (plan) return { city: plan.city, note: plan.note, overridden: true };
+    return { city: CITIES[((weekIndex(monday) % 2) + 2) % 2], note: "", overridden: false };
+  }
+
+  function cityOf(monday) { return weekPlan(monday).city; }
+
+  function cityLabel(monday) { return cityOf(monday) || SHUT; }
+
+  /* Why this day has no clinic, or null when it has one. A day inside a closed
+     week is closed whether or not anyone listed the day itself. */
+  function closureOn(date) {
+    var plan = weekPlan(mondayOf(date));
+    if (!plan.city) return plan.note || "No clinic that week";
+    var note = closedDays[ymd(date)];
+    return note === undefined ? null : (note || "Closed");
   }
 
   function rangeOf(monday) {
     var sat = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 5);
     var tail = "Sat " + sat.getDate() + " " + SHORT[sat.getMonth()];
     return monday.getMonth() === sat.getMonth()
-      ? "Mon " + monday.getDate() + " – " + tail
-      : "Mon " + monday.getDate() + " " + SHORT[monday.getMonth()] + " – " + tail;
+      ? "Mon " + monday.getDate() + " \u2013 " + tail
+      : "Mon " + monday.getDate() + " " + SHORT[monday.getMonth()] + " \u2013 " + tail;
+  }
+
+  function longDate(date) {
+    return DAYS[date.getDay()] + ", " + date.getDate() + " " + MONTHS[date.getMonth()];
   }
 
   function fill(selector, text) {
@@ -70,41 +139,104 @@
     var now = new Date();
     var thisWeek = mondayOf(now);
     var nextWeek = addWeeks(thisWeek, 1);
+    var shutToday = closureOn(now);
 
-    fill("[data-rota-city='now']", cityOf(thisWeek));
+    fill("[data-rota-city='now']", cityLabel(thisWeek));
     fill("[data-rota-when='now']", rangeOf(thisWeek));
-    fill("[data-rota-city='next']", cityOf(nextWeek));
+    fill("[data-rota-city='next']", cityLabel(nextWeek));
     fill("[data-rota-when='next']", rangeOf(nextWeek));
-    fill("[data-rota-heading]", "This week in " + cityOf(thisWeek));
-    fill("[data-rota-next-label]", "Next week · " + cityOf(nextWeek));
-    fill("[data-today-line]",
-      DAYS[now.getDay()] + ", " + now.getDate() + " " + MONTHS[now.getMonth()]
-      + " · " + cityOf(thisWeek) + " week · clinic opens 09:00");
+    fill("[data-rota-heading]", cityOf(thisWeek)
+      ? "This week in " + cityOf(thisWeek)
+      : "No clinic this week");
+    fill("[data-rota-next-label]", "Next week \u00b7 " + cityLabel(nextWeek));
+    fill("[data-today-line]", shutToday
+      ? longDate(now) + " \u00b7 " + shutToday + " \u00b7 no clinic today"
+      : longDate(now) + " \u00b7 " + cityOf(thisWeek) + " week \u00b7 clinic opens 09:00");
 
-    // the marketing day card: the coming Thursday, in whichever city that is
+    // the marketing day card: the next Thursday the clinic is actually open
     var thursday = new Date(thisWeek.getFullYear(), thisWeek.getMonth(), thisWeek.getDate() + 3);
-    if (thursday < now) thursday = new Date(thursday.getFullYear(), thursday.getMonth(), thursday.getDate() + 7);
+    for (var hop = 0; hop < 26 && (thursday < now || closureOn(thursday)); hop++) {
+      thursday = new Date(thursday.getFullYear(), thursday.getMonth(), thursday.getDate() + 7);
+    }
     fill("[data-hero-day]", DAYS[thursday.getDay()] + ", " + thursday.getDate() + " " + MONTHS[thursday.getMonth()]);
-    fill("[data-hero-city]", cityOf(mondayOf(thursday)) + " · 2 left");
+    fill("[data-hero-city]", cityLabel(mondayOf(thursday)) + " \u00b7 2 left");
 
     var list = document.querySelector("[data-weeks]");
     if (list) {
       list.textContent = "";
       for (var i = 0; i < 6; i++) {
         var monday = addWeeks(thisWeek, i);
-        var city = cityOf(monday);
+        var plan = weekPlan(monday);
         var card = document.createElement("div");
         card.className = "week" + (i === 0 ? " week--now" : "")
-          + (city === CITIES[1] ? " week--cdo" : "");
+          + (plan.city === CITIES[1] ? " week--cdo" : "")
+          + (plan.city ? "" : " week--shut");
         var when = document.createElement("div");
         when.className = "week__k";
         when.textContent = rangeOf(monday);
         var where = document.createElement("div");
         where.className = "week__c";
-        where.textContent = city;
+        where.textContent = plan.city || SHUT;
         card.appendChild(when);
         card.appendChild(where);
+        if (plan.note) {
+          var why = document.createElement("div");
+          why.className = "week__n";
+          why.textContent = plan.note;
+          card.appendChild(why);
+        }
         list.appendChild(card);
+      }
+    }
+
+    /* The closures the front desk should have in mind: the next eight weeks,
+       a shut week as one line and a shut day as its own. Sundays never appear
+       — the clinic week is Monday to Saturday, so a closed Sunday is just a
+       Sunday. */
+    var shut = document.querySelector("[data-closures]");
+    if (shut) {
+      shut.textContent = "";
+      var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      var found = 0;
+
+      function closureRow(when, why) {
+        var row = document.createElement("div");
+        row.className = "appt";
+        var k = document.createElement("span");
+        k.className = "appt__t appt__t--wide";
+        k.textContent = when;
+        var b = document.createElement("span");
+        b.className = "appt__b";
+        b.textContent = why;
+        row.appendChild(k);
+        row.appendChild(b);
+        shut.appendChild(row);
+        found++;
+      }
+
+      for (var w = 0; w < 8; w++) {
+        var monday = addWeeks(thisWeek, w);
+        var plan = weekPlan(monday);
+        if (!plan.city) {
+          closureRow(rangeOf(monday), plan.note || "No clinic that week");
+          continue;
+        }
+        for (var d = 0; d < 6; d++) {                 // Monday to Saturday
+          var day = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + d);
+          if (day < today) continue;
+          var why = closedDays[ymd(day)];
+          if (why !== undefined) {
+            closureRow(DAYS[day.getDay()].slice(0, 3) + " " + day.getDate() + " " + SHORT[day.getMonth()],
+              why || "Closed");
+          }
+        }
+      }
+
+      if (!found) {
+        var none = document.createElement("p");
+        none.className = "panel__hint";
+        none.textContent = "No closures in the next eight weeks.";
+        shut.appendChild(none);
       }
     }
   })();
@@ -263,5 +395,158 @@
         });
       });
     }
+  }
+
+  /* --- clinic days: the editor for assets/schedule.js --------------------- */
+  /* The prototype has nowhere to save to, so this screen does the next honest
+     thing: you pick the weeks and the closed days here, and it writes the file
+     out for you to paste into assets/schedule.js. It says so on the page. The
+     alternative — a screen that looks like it saves and only remembers inside
+     this browser — would show the front desk a holiday no patient ever sees. */
+  var editor = document.querySelector("[data-schedule-editor]");
+  if (editor) {
+    var weekRows = editor.querySelector("[data-schedule-weeks]");
+    var closedRows = editor.querySelector("[data-schedule-closed]");
+    var addClosed = editor.querySelector("[data-schedule-add]");
+    var out = editor.querySelector("[data-schedule-out]");
+    var copyFile = editor.querySelector("[data-schedule-copy]");
+    var WEEKS_SHOWN = 10;
+
+    var days = Object.keys(closedDays).sort().map(function (date) {
+      return { date: date, note: closedDays[date] };
+    });
+
+    function quote(text) {
+      return '"' + String(text).replace(/\\/g, "\\\\").replace(/"/g, '\\"') + '"';
+    }
+
+    function compose() {
+      var closedOut = days.filter(function (d) { return d.date; }).sort(function (a, b) {
+        return a.date < b.date ? -1 : a.date > b.date ? 1 : 0;
+      }).map(function (d) {
+        return "    { date: " + quote(d.date) + (d.note ? ", note: " + quote(d.note) : "") + " },";
+      });
+      var weeksOut = [];
+      Array.prototype.forEach.call(weekRows.querySelectorAll("[data-week-monday]"), function (row) {
+        var pick = row.querySelector("select").value;
+        if (pick === "rota") return;
+        var note = row.querySelector("input").value.trim();
+        weeksOut.push("    { monday: " + quote(row.getAttribute("data-week-monday"))
+          + ", city: " + quote(pick) + (note ? ", note: " + quote(note) : "") + " },");
+      });
+      out.textContent = "window.CLINIC_SCHEDULE = {\n\n  closed: [\n"
+        + (closedOut.length ? closedOut.join("\n") + "\n" : "")
+        + "  ],\n\n  weeks: [\n"
+        + (weeksOut.length ? weeksOut.join("\n") + "\n" : "")
+        + "  ]\n\n};\n";
+    }
+
+    function drawClosed() {
+      closedRows.textContent = "";
+      days.forEach(function (entry, index) {
+        var row = document.createElement("div");
+        row.className = "editrow";
+
+        var when = document.createElement("input");
+        when.type = "date";
+                when.value = entry.date;
+        when.setAttribute("aria-label", "Closed date");
+        when.addEventListener("change", function () { entry.date = when.value; compose(); });
+
+        var why = document.createElement("input");
+        why.type = "text";
+                why.placeholder = "Reason \u2014 e.g. Christmas Day";
+        why.value = entry.note || "";
+        why.setAttribute("aria-label", "Reason");
+        why.addEventListener("input", function () { entry.note = why.value; compose(); });
+
+        var drop = document.createElement("button");
+        drop.type = "button";
+        drop.className = "btn btn--quiet";
+        drop.textContent = "Remove";
+        drop.addEventListener("click", function () {
+          days.splice(index, 1);
+          drawClosed();
+          compose();
+        });
+
+        row.appendChild(when);
+        row.appendChild(why);
+        row.appendChild(drop);
+        closedRows.appendChild(row);
+      });
+      if (!days.length) {
+        var none = document.createElement("p");
+        none.className = "panel__hint";
+        none.textContent = "No closed days yet.";
+        closedRows.appendChild(none);
+      }
+    }
+
+    function drawWeeks() {
+      var start = mondayOf(new Date());
+      weekRows.textContent = "";
+      for (var i = 0; i < WEEKS_SHOWN; i++) {
+        var monday = addWeeks(start, i);
+        var key = ymd(monday);
+        var plan = weekPlans[key];
+        var rota = CITIES[((weekIndex(monday) % 2) + 2) % 2];
+
+        var row = document.createElement("div");
+        row.className = "editrow";
+        row.setAttribute("data-week-monday", key);
+
+        var when = document.createElement("span");
+        when.className = "editrow__k";
+        when.textContent = rangeOf(monday);
+
+        var pick = document.createElement("select");
+                pick.setAttribute("aria-label", "Clinic for " + rangeOf(monday));
+        [["rota", "Rotation \u2014 " + rota], [CITIES[0], CITIES[0]], [CITIES[1], CITIES[1]], ["Closed", "Closed all week"]]
+          .forEach(function (option) {
+            var el = document.createElement("option");
+            el.value = option[0];
+            el.textContent = option[1];
+            pick.appendChild(el);
+          });
+        pick.value = plan ? (plan.city || "Closed") : "rota";
+
+        var note = document.createElement("input");
+        note.type = "text";
+                note.placeholder = "Why \u2014 shown to patients";
+        note.value = plan ? plan.note : "";
+        note.setAttribute("aria-label", "Why");
+
+        pick.addEventListener("change", compose);
+        note.addEventListener("input", compose);
+
+        row.appendChild(when);
+        row.appendChild(pick);
+        row.appendChild(note);
+        weekRows.appendChild(row);
+      }
+    }
+
+    if (addClosed) {
+      addClosed.addEventListener("click", function () {
+        days.push({ date: "", note: "" });
+        drawClosed();
+        compose();
+      });
+    }
+
+    if (copyFile) {
+      copyFile.addEventListener("click", function () {
+        if (!navigator.clipboard) return;
+        navigator.clipboard.writeText(out.textContent).then(function () {
+          copyFile.textContent = "Copied";
+          setTimeout(function () { copyFile.textContent = "Copy the file"; }, 2000);
+        });
+      });
+    }
+
+    drawWeeks();
+    drawClosed();
+    compose();
   }
 })();
