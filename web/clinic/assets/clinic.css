@@ -339,7 +339,7 @@ a:hover { color: var(--accent); }
 /* --- forms ---------------------------------------------------------------- */
 .field { display: flex; flex-direction: column; gap: .45rem; }
 .field > label { font-size: var(--step--1); font-weight: 500; }
-input[type="text"], input[type="tel"], input[type="email"], input[type="password"], select, textarea {
+input[type="text"], input[type="tel"], input[type="email"], input[type="password"], input[type="date"], select, textarea {
   font: 400 var(--step-0)/1.5 var(--body);
   color: var(--ink); background: var(--surface);
   border: 1px solid var(--rule-2); border-radius: var(--radius-s);
@@ -456,6 +456,27 @@ input::placeholder, textarea::placeholder { color: var(--ink-3); }
 .draftlink:hover { border-color: var(--draft); }
 .draftlink h3 { font-family: var(--body); font-weight: 600; font-size: var(--step--1); }
 .draftlink p { font-size: var(--step--1); color: var(--ink-2); margin-top: .3rem; }
+
+/* --- closures and the clinic-days editor ---------------------------------- */
+.week--shut { background: var(--draft-soft); border-color: var(--draft-line); color: var(--draft-ink); }
+.week--shut .week__c::before { background: var(--draft-ink); }
+.week__n { margin-top: .35rem; font-size: var(--step--2); line-height: 1.45; color: var(--ink-2); }
+.week--now .week__n { color: var(--accent-quiet); }
+.week--shut .week__n { color: var(--draft-ink); }
+
+.editrow { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; padding: .5rem 0; border-bottom: 1px solid var(--rule); }
+.editrow:last-child { border-bottom: 0; }
+.editrow__k { font-family: var(--mono); font-size: var(--step--2); color: var(--ink-2); flex: 0 0 11.5rem; white-space: nowrap; }
+.editrow__picks { display: flex; flex-wrap: wrap; gap: .3rem; flex: 1 1 16rem; }
+.tag--toggle { cursor: pointer; border: 1px solid var(--rule-2); background: var(--surface); color: var(--ink-3); }
+.tag--toggle[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent-2); color: var(--accent-ink); }
+
+.editrow input, .editrow select { width: auto; flex: 1 1 10rem; min-height: 2.5rem; padding: .45rem .6rem; font-size: var(--step--1); }
+.editrow .btn { flex: none; min-height: 2.5rem; padding: 0 .8rem; }
+
+.appt__t--wide { width: 11.5rem; white-space: nowrap; }
+
+.filedump { font-family: var(--mono); font-size: var(--step--2); line-height: 1.6; white-space: pre-wrap; background: var(--paper); border: 1px solid var(--rule); border-radius: var(--radius-s); padding: .9rem 1rem; overflow-x: auto; }
 
 /* pickers: tabs, slots, message rows all share one selected treatment */
 .pick {

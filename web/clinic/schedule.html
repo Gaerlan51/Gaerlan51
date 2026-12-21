@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clinic days — Dr. Inciong's Clinic</title>
+<meta name="description" content="Where the clinic runs each week, and the days it is shut.">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap">
+<link rel="stylesheet" href="assets/clinic.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="app">
+  <nav class="sidenav" aria-label="Clinic sections">
+    <a class="sidenav__brand" href="./index.html" style="text-decoration: none;">
+      <span class="b">Dr. Inciong's Clinic</span>
+      <span class="s">Front desk</span>
+    </a>
+    <div class="sidenav__links">
+      <a class="navlink" href="./today.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Today</a>
+      <a class="navlink" href="./bookings.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 11h18"/></svg>Bookings<span class="navlink__badge navlink__badge--alert">4</span></a>
+      <a class="navlink" href="./messages.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Messages</a>
+      <a class="navlink" href="./records.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h5l2 3h9v11H4z"/></svg>Records</a>
+      <a class="navlink" href="./certificate.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>Documents<span class="navlink__badge">2</span></a>
+      <a class="navlink" href="./schedule.html" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4"/><path d="M8 13h3M8 17h3"/></svg>Clinic days</a>
+    </div>
+    <div class="sidenav__user">
+      <span class="av" aria-hidden="true">AR</span>
+      <span><span class="n">A. Reyes</span><br><span class="r">Front desk</span></span>
+    </div>
+  </nav>
+  <main class="view" id="main">
+    <div class="view__head">
+      <div>
+        <h1>Clinic days</h1>
+        <p class="view__sub">Where the clinic runs each week, and the days it is shut.</p>
+      </div>
+      <div class="view__tools">
+        <span class="tag tag--proto">Prototype · writes the file, does not save</span>
+      </div>
+    </div>
+
+    <div class="notice notice--info">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/></svg>
+      <p>There is no server behind this prototype, so this screen cannot save. Set the weeks and days below, copy the file it writes, and paste it over <strong>assets/schedule.js</strong>. Until that file changes, the site keeps to the cadence in it — a screen that looked like it saved would show the front desk a holiday no patient ever sees.</p>
+    </div>
+
+    <div class="stack" data-schedule-editor>
+
+      <section class="panel">
+        <div class="panel__head">
+          <h2>Where you are, week by week</h2>
+          <span class="panel__hint">Tap a place to add or drop it for that week · untouched weeks follow the usual cadence</span>
+        </div>
+        <div data-schedule-weeks></div>
+      </section>
+
+      <section class="panel">
+        <div class="panel__head">
+          <h2>The places</h2>
+          <span class="panel__hint">Days and hours come from the file · edit them there</span>
+        </div>
+        <div class="stack" style="gap: .4rem;" data-places></div>
+      </section>
+
+      <section class="panel">
+        <div class="panel__head">
+          <h2>Closed days</h2>
+          <button class="btn btn--outline" type="button" data-schedule-add>Add a closed day</button>
+        </div>
+        <div data-schedule-closed></div>
+        <p class="panel__hint">A closed day shows no slots on the booking page, and the dashboard says why. To close a whole week, drop every place from it above.</p>
+      </section>
+
+      <section class="panel">
+        <div class="panel__head">
+          <h2>The file</h2>
+          <button class="btn btn--primary" type="button" data-schedule-copy>Copy the file</button>
+        </div>
+        <p class="panel__hint">Replace everything from <code>window.CLINIC_SCHEDULE</code> to the end of <strong>assets/schedule.js</strong> with this, and keep the comment above it.</p>
+        <pre class="filedump" data-schedule-out></pre>
+      </section>
+
+      <section class="panel">
+        <div class="panel__head">
+          <h2>Closures coming up</h2>
+          <span class="panel__hint">From the file as it stands now · next eight weeks</span>
+        </div>
+        <div class="stack" style="gap: .4rem;" data-closures></div>
+      </section>
+
+    </div>
+  </main>
+</div>
+
+<script src="assets/schedule.js"></script>
+<script src="assets/clinic.js"></script>
+</body>
+</html>
