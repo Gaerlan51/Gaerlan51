@@ -76,7 +76,6 @@
     fill("[data-rota-when='now']", rangeOf(thisWeek));
     fill("[data-rota-city='next']", cityOf(nextWeek));
     fill("[data-rota-when='next']", rangeOf(nextWeek));
-    fill("[data-rota-heading]", "This week in " + cityOf(thisWeek));
     fill("[data-rota-next-label]", "Next week · " + cityOf(nextWeek));
     fill("[data-today-line]",
       DAYS[now.getDay()] + ", " + now.getDate() + " " + MONTHS[now.getMonth()]
@@ -86,29 +85,86 @@
     var thursday = new Date(thisWeek.getFullYear(), thisWeek.getMonth(), thisWeek.getDate() + 3);
     if (thursday < now) thursday = new Date(thursday.getFullYear(), thursday.getMonth(), thursday.getDate() + 7);
     fill("[data-hero-day]", DAYS[thursday.getDay()] + ", " + thursday.getDate() + " " + MONTHS[thursday.getMonth()]);
-    /* The chip carries the city only. It used to claim "2 left", which on a
-       live site reads as real availability and is not something this page
-       can know — the front desk does. */
-    fill("[data-hero-city]", cityOf(mondayOf(thursday)));
+    /* The chip used to carry the city, and before that "2 left". With seven
+       clinics it carries neither: the card is an example, and says so. */
+
+    /* --- the weeks panel ---------------------------------------------------
+       Seven clinics, four of them on alternating weeks. The clinics and their
+       days are written once, on the options of the city picker, and this
+       reads them from there.
+
+       Each scheduled clinic carries data-week: "A" or "B", the two halves of
+       the alternation, with week A anchored to the Monday in WEEK_A below.
+       While any of them is still blank — nobody has told us which half it
+       falls on — the panel shows the clinics and their days instead of a
+       calendar, because a week card that guesses would send somebody 30 km to
+       a closed department. Fill every data-week in and the calendar appears
+       by itself. */
+    var WEEK_A = { y: 2026, m: 11, d: 21 };        // Mon 21 Dec 2026
+
+    function weekLetter(monday) {
+      var a = Date.UTC(WEEK_A.y, WEEK_A.m, WEEK_A.d);
+      var m = Date.UTC(monday.getFullYear(), monday.getMonth(), monday.getDate());
+      var weeks = Math.round((m - a) / 604800000);
+      return ((weeks % 2) + 2) % 2 === 0 ? "A" : "B";
+    }
+
+    function scheduled() {
+      var group = document.querySelector("#enq-city optgroup[label='Scheduled clinics']");
+      if (!group) return [];
+      return Array.prototype.map.call(group.querySelectorAll("option"), function (option) {
+        return {
+          name: option.textContent,
+          days: option.getAttribute("data-days") || "",
+          week: option.getAttribute("data-week") || ""
+        };
+      });
+    }
+
+    function card(title, body, now) {
+      var el = document.createElement("div");
+      el.className = "week" + (now ? " week--now" : "");
+      var k = document.createElement("div");
+      k.className = "week__c";
+      k.textContent = title;
+      var v = document.createElement("div");
+      v.className = "week__k";
+      v.textContent = body;
+      el.appendChild(k);
+      el.appendChild(v);
+      return el;
+    }
 
     var list = document.querySelector("[data-weeks]");
     if (list) {
+      var clinics = scheduled();
+      var placed = clinics.length > 0 && clinics.every(function (clinic) {
+        return clinic.week === "A" || clinic.week === "B";
+      });
+
       list.textContent = "";
-      for (var i = 0; i < 6; i++) {
-        var monday = addWeeks(thisWeek, i);
-        var city = cityOf(monday);
-        var card = document.createElement("div");
-        card.className = "week" + (i === 0 ? " week--now" : "")
-          + (city === CITIES[1] ? " week--cdo" : "");
-        var when = document.createElement("div");
-        when.className = "week__k";
-        when.textContent = rangeOf(monday);
-        var where = document.createElement("div");
-        where.className = "week__c";
-        where.textContent = city;
-        card.appendChild(when);
-        card.appendChild(where);
-        list.appendChild(card);
+
+      if (placed) {
+        for (var i = 0; i < 6; i++) {
+          var monday = addWeeks(thisWeek, i);
+          var letter = weekLetter(monday);
+          var open = clinics.filter(function (clinic) { return clinic.week === letter; })
+                            .map(function (clinic) { return clinic.name; });
+          list.appendChild(card(rangeOf(monday),
+            open.length ? open.join(" · ") : "By appointment only", i === 0));
+        }
+        fill("[data-rota-heading]", "Which clinics are open, week by week");
+      } else {
+        for (var c = 0; c < clinics.length; c++) {
+          list.appendChild(card(clinics[c].name, clinics[c].days, false));
+        }
+        var byAppointment = document.querySelector("#enq-city optgroup[label='By appointment']");
+        if (byAppointment) {
+          list.appendChild(card("By appointment",
+            Array.prototype.map.call(byAppointment.querySelectorAll("option"), function (option) {
+              return option.textContent;
+            }).join(" · "), false));
+        }
       }
     }
   })();
