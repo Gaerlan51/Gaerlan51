@@ -66,7 +66,11 @@ window.CLINIC_SCHEDULE = {
   ],
 
   closed: [
-    // { date: "2026-12-25", note: "Christmas Day" },
+    { date: "2026-12-24", note: "Christmas Eve" },
+    { date: "2026-12-25", note: "Christmas Day" },
+    { date: "2026-12-30", note: "Year-end break" },
+    { date: "2026-12-31", note: "New Year\u2019s Eve" },
+    { date: "2027-01-01", note: "New Year\u2019s Day" },
   ],
 
   weeks: [
