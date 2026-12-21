@@ -14,3 +14,4 @@ venv/
 
 # Build output — deploy web/ directly, or rebuild with scripts/build-site.py
 web/dist/
+public/

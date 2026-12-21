@@ -339,6 +339,9 @@ a:hover { color: var(--accent); }
 /* --- forms ---------------------------------------------------------------- */
 .field { display: flex; flex-direction: column; gap: .45rem; }
 .field > label { font-size: var(--step--1); font-weight: 500; }
+.field__opt { font-weight: 400; color: var(--ink-3); }
+.daycard__note { font-size: var(--step--2); line-height: 1.5; color: var(--ink-3); margin-top: 1rem; }
+.field__hint { font-size: var(--step--2); line-height: 1.5; color: var(--ink-2); margin: -.1rem 0 .15rem; }
 input[type="text"], input[type="tel"], input[type="email"], input[type="password"], select, textarea {
   font: 400 var(--step-0)/1.5 var(--body);
   color: var(--ink); background: var(--surface);

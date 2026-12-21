@@ -85,7 +85,10 @@
     var thursday = new Date(thisWeek.getFullYear(), thisWeek.getMonth(), thisWeek.getDate() + 3);
     if (thursday < now) thursday = new Date(thursday.getFullYear(), thursday.getMonth(), thursday.getDate() + 7);
     fill("[data-hero-day]", DAYS[thursday.getDay()] + ", " + thursday.getDate() + " " + MONTHS[thursday.getMonth()]);
-    fill("[data-hero-city]", cityOf(mondayOf(thursday)) + " · 2 left");
+    /* The chip carries the city only. It used to claim "2 left", which on a
+       live site reads as real availability and is not something this page
+       can know — the front desk does. */
+    fill("[data-hero-city]", cityOf(mondayOf(thursday)));
 
     var list = document.querySelector("[data-weeks]");
     if (list) {
@@ -178,8 +181,9 @@
 
      Unconfigured: the form composes a labelled block the visitor copies and
      sends themselves, and says plainly that it does not send. Configured with
-     a relay endpoint (Formspree, Web3Forms, Getform — anything that accepts a
-     POSTed FormData and emails it on): it posts and confirms inline.
+     an endpoint that accepts a POSTed FormData and emails it on — the clinic's
+     own /api/enquiry function, or any relay service: it posts and confirms
+     inline.
 
      A failed post falls back to the copy block rather than losing what they
      typed. Nothing here books an appointment — it puts a request in front of a
@@ -229,6 +233,16 @@
         show("We need a name and a mobile number to reply to.", "", false);
         return;
       }
+      var service = (data.get("service") || "").toString();
+      var note = (data.get("note") || "").toString().trim();
+      if (service.indexOf("Something else") === 0 && !note) {
+        show("Please say what you need in the box below \u2014 that is the one thing we cannot guess.", "", false);
+        return;
+      }
+      if (!data.get("consent")) {
+        show("Please tick the consent box \u2014 the privacy notice linked beside it says what we do with your details.", "", false);
+        return;
+      }
 
       var text = compose(data);
 
@@ -242,17 +256,39 @@
 
       fetch(action, { method: "POST", body: data, headers: { Accept: "application/json" } })
         .then(function (response) {
+          if (response.status === 400) {
+            return response.json().catch(function () { return {}; }).then(function (body) {
+              show(body.error || "Something in the form needs a look.", "", false);
+              throw { handled: true };
+            });
+          }
           if (!response.ok) throw new Error(response.status);
           form.reset();
           show("Salamat po \u2014 your request is with the front desk. You will get a reply with open slots and the city for that week. Nothing is booked until you confirm.", "", false);
         })
-        .catch(function () {
+        .catch(function (error) {
+          if (error && error.handled) return;
           show("That did not send \u2014 sorry po. Copy the block below and send it to the clinic instead, and nothing you typed is lost.", text, true);
         })
         .then(function () {
           if (button) { button.disabled = false; button.textContent = "Send my request"; }
         });
     });
+
+    var picker = document.getElementById("enq-service");
+    var noteHint = document.getElementById("enq-note-hint");
+    var noteBox = document.getElementById("enq-note");
+    if (picker && noteHint && noteBox) {
+      var hintWas = noteHint.textContent;
+      picker.addEventListener("change", function () {
+        var other = picker.value.indexOf("Something else") === 0;
+        noteHint.textContent = other
+          ? "Please tell us here what you need \u2014 a sentence is plenty."
+          : hintWas;
+        noteBox.setAttribute("aria-required", other ? "true" : "false");
+        if (other) noteBox.focus();
+      });
+    }
 
     if (copy) {
       copy.addEventListener("click", function () {

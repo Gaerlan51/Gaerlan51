@@ -1,0 +1,28 @@
+# Response headers for Cloudflare Pages.
+#
+# This restates what vercel.json carried and adds the Content-Security-Policy
+# that set lacked. Pages reads this file from the root of the published output,
+# which is why it lives in web/ beside the pages themselves.
+#
+# Notes on the policy, so the next person editing it knows what each piece is
+# holding up rather than deleting one and finding out:
+#
+#   style-src 'unsafe-inline'  the pages use style="..." attributes in a few
+#                              places; inline attributes need this. No inline
+#                              <style> block depends on it.
+#   fonts.googleapis.com       the webfont stylesheet, loaded in every <head>.
+#   fonts.gstatic.com          the font files that stylesheet points at.
+#   form-action 'self'         the request form posts to /api/enquiry on this
+#                              same domain, so nothing may post anywhere else.
+#   connect-src 'self'         and the fetch that does it may reach nowhere
+#                              else either.
+#
+# scripts/build-site.py inlines the CSS and JS for single-file copies; those
+# builds need their own policy and are not what Pages serves.
+
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: SAMEORIGIN
+  Content-Security-Policy: default-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'self'; form-action 'self'; script-src 'self'; connect-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; upgrade-insecure-requests
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
