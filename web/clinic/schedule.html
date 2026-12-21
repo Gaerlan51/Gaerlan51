@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Clinic days — Dr. Inciong's Clinic</title>
-<meta name="description" content="Holidays, closed days, and which clinic is open each week.">
+<meta name="description" content="Where the clinic runs each week, and the days it is shut.">
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -37,7 +37,7 @@
     <div class="view__head">
       <div>
         <h1>Clinic days</h1>
-        <p class="view__sub">Holidays, closed days, and which clinic is open each week.</p>
+        <p class="view__sub">Where the clinic runs each week, and the days it is shut.</p>
       </div>
       <div class="view__tools">
         <span class="tag tag--proto">Prototype · writes the file, does not save</span>
@@ -46,17 +46,25 @@
 
     <div class="notice notice--info">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/></svg>
-      <p>There is no server behind this prototype, so this screen cannot save. Set the weeks and days below, copy the file it writes, and paste it over <strong>assets/schedule.js</strong>. Until that file changes, the site keeps using the plain alternation — a screen that looked like it saved would show the front desk a holiday no patient ever sees.</p>
+      <p>There is no server behind this prototype, so this screen cannot save. Set the weeks and days below, copy the file it writes, and paste it over <strong>assets/schedule.js</strong>. Until that file changes, the site keeps to the cadence in it — a screen that looked like it saved would show the front desk a holiday no patient ever sees.</p>
     </div>
 
     <div class="stack" data-schedule-editor>
 
       <section class="panel">
         <div class="panel__head">
-          <h2>Which clinic, week by week</h2>
-          <span class="panel__hint">Leave a week on <em>Rotation</em> and it alternates as usual</span>
+          <h2>Where you are, week by week</h2>
+          <span class="panel__hint">Tap a place to add or drop it for that week · untouched weeks follow the usual cadence</span>
         </div>
         <div data-schedule-weeks></div>
+      </section>
+
+      <section class="panel">
+        <div class="panel__head">
+          <h2>The places</h2>
+          <span class="panel__hint">Days and hours come from the file · edit them there</span>
+        </div>
+        <div class="stack" style="gap: .4rem;" data-places></div>
       </section>
 
       <section class="panel">
@@ -65,7 +73,7 @@
           <button class="btn btn--outline" type="button" data-schedule-add>Add a closed day</button>
         </div>
         <div data-schedule-closed></div>
-        <p class="panel__hint">A closed day shows no slots on the booking page, and the dashboard says why. Closing a whole week is the <em>Closed all week</em> option above.</p>
+        <p class="panel__hint">A closed day shows no slots on the booking page, and the dashboard says why. To close a whole week, drop every place from it above.</p>
       </section>
 
       <section class="panel">

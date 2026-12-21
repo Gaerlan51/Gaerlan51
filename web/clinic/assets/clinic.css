@@ -467,6 +467,10 @@ input::placeholder, textarea::placeholder { color: var(--ink-3); }
 .editrow { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; padding: .5rem 0; border-bottom: 1px solid var(--rule); }
 .editrow:last-child { border-bottom: 0; }
 .editrow__k { font-family: var(--mono); font-size: var(--step--2); color: var(--ink-2); flex: 0 0 11.5rem; white-space: nowrap; }
+.editrow__picks { display: flex; flex-wrap: wrap; gap: .3rem; flex: 1 1 16rem; }
+.tag--toggle { cursor: pointer; border: 1px solid var(--rule-2); background: var(--surface); color: var(--ink-3); }
+.tag--toggle[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent-2); color: var(--accent-ink); }
+
 .editrow input, .editrow select { width: auto; flex: 1 1 10rem; min-height: 2.5rem; padding: .45rem .6rem; font-size: var(--step--1); }
 .editrow .btn { flex: none; min-height: 2.5rem; padding: 0 .8rem; }
 

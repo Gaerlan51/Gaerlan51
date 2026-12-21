@@ -21,21 +21,22 @@
      This assumes the alternation never breaks. Close for a holiday, or sit two
      weeks in one city, and the parity is wrong from that point on — move the
      anchor to the first Monday of the new pattern and it is right again. */
-  var ANCHOR = { y: 2026, m: 8, d: 7 };            // Mon 7 Sep 2026, Las Pinas
-  var CITIES = ["Las Pi\u00f1as", "Cagayan de Oro"];
-  var SHUT = "Closed";
+  var ANCHOR = { y: 2026, m: 8, d: 7 };            // Mon 7 Sep 2026 — fortnight A
   var DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+  var SHORT_DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
   var MONTHS = ["January", "February", "March", "April", "May", "June", "July",
                 "August", "September", "October", "November", "December"];
   var SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-  /* --- the exceptions ------------------------------------------------------ */
-  /* assets/schedule.js is the front desk's file: holidays and the odd week that
-     does not follow the alternation. It is read, never written, and a page that
-     loads without it simply has no exceptions. Everything below treats "closed"
-     as a real state rather than a city, so a shut day shows no slots and no
-     city anywhere, instead of quietly advertising the rotation's answer. */
+  /* --- where the clinic is, week by week ---------------------------------- */
+  /* assets/schedule.js is the front desk's file: the places, their days and
+     hours, the holidays, and any week that does not follow the cadence. It is
+     read, never written. Nothing here assumes two cities or one city a week —
+     a week is whichever places run in it, which is how the clinic actually
+     works. A page that loads without the file shows no sessions rather than
+     inventing some. */
   var SCHEDULE = window.CLINIC_SCHEDULE || {};
+  var PLACES = (SCHEDULE.places || []).filter(function (place) { return place && place.name; });
 
   function pad(n) { return (n < 10 ? "0" : "") + n; }
 
@@ -52,28 +53,18 @@
     return d.getFullYear() === +m[1] && d.getMonth() === +m[2] - 1 && d.getDate() === +m[3] ? d : null;
   }
 
-  function cityNamed(text) {
-    var want = String(text || "").trim().toLowerCase();
-    if (want === "closed") return null;
-    for (var i = 0; i < CITIES.length; i++) {
-      if (CITIES[i].toLowerCase() === want) return CITIES[i];
-    }
-    return undefined;                              // not a city and not "Closed"
-  }
-
   var closedDays = {};                             // "YYYY-MM-DD" -> note
   (SCHEDULE.closed || []).forEach(function (entry) {
     var date = parseYmd(entry && entry.date);
     if (date) closedDays[ymd(date)] = (entry.note || "").toString().trim();
   });
 
-  var weekPlans = {};                              // Monday "YYYY-MM-DD" -> plan
+  var weekOverrides = {};                          // Monday "YYYY-MM-DD" -> {shorts, note}
   (SCHEDULE.weeks || []).forEach(function (entry) {
     var monday = parseYmd(entry && entry.monday);
     if (!monday || monday.getDay() !== 1) return;  // only a real Monday names a week
-    var city = cityNamed(entry.city);
-    if (city === undefined) return;
-    weekPlans[ymd(monday)] = { city: city, note: (entry.note || "").toString().trim() };
+    var shorts = (entry.places || []).map(function (s) { return String(s).trim().toLowerCase(); });
+    weekOverrides[ymd(monday)] = { shorts: shorts, note: (entry.note || "").toString().trim() };
   });
 
   function mondayOf(date) {
@@ -88,37 +79,100 @@
     return d;
   }
 
+  function addDays(date, n) {
+    return new Date(date.getFullYear(), date.getMonth(), date.getDate() + n);
+  }
+
   /* Date-only UTC arithmetic, so a daylight-saving boundary can never shift a
-     week by one and flip every city on the page. */
+     week by one and move every session on the page. */
   function weekIndex(monday) {
     var a = Date.UTC(ANCHOR.y, ANCHOR.m, ANCHOR.d);
     var m = Date.UTC(monday.getFullYear(), monday.getMonth(), monday.getDate());
     return Math.round((m - a) / 604800000);
   }
 
-  /* The week as the pages see it: an override if the front desk set one, the
-     alternation otherwise. city is null for a week with no clinic at all. */
-  function weekPlan(monday) {
-    var plan = weekPlans[ymd(monday)];
-    if (plan) return { city: plan.city, note: plan.note, overridden: true };
-    return { city: CITIES[((weekIndex(monday) % 2) + 2) % 2], note: "", overridden: false };
+  function fortnightOf(monday) {
+    return ((weekIndex(monday) % 2) + 2) % 2 === 0 ? "A" : "B";
   }
 
-  function cityOf(monday) { return weekPlan(monday).city; }
+  function byAppointment(place) { return place.every === "appointment"; }
 
-  function cityLabel(monday) { return cityOf(monday) || SHUT; }
+  /* Does this place run in this week, before any override? */
+  function runsByCadence(place, monday) {
+    if (byAppointment(place)) return false;
+    if (place.every === "other") return fortnightOf(monday) === (place.weeks === "B" ? "B" : "A");
+    return true;
+  }
 
-  /* Why this day has no clinic, or null when it has one. A day inside a closed
-     week is closed whether or not anyone listed the day itself. */
+  function scheduled() { return PLACES.filter(function (p) { return !byAppointment(p); }); }
+
+  /* The places holding sessions in a week: the front desk's list if they set
+     one for that week, the cadence otherwise. Appointment-only places are not
+     in it — they have no fixed days to be in or out of. */
+  function placesInWeek(monday) {
+    var override = weekOverrides[ymd(monday)];
+    if (override) {
+      return scheduled().filter(function (place) {
+        return override.shorts.indexOf(String(place.short || place.name).toLowerCase()) !== -1;
+      });
+    }
+    return scheduled().filter(function (place) { return runsByCadence(place, monday); });
+  }
+
+  function weekNote(monday) {
+    var override = weekOverrides[ymd(monday)];
+    return override ? override.note : "";
+  }
+
+  /* Why this day has no clinic, or null when it has one. */
   function closureOn(date) {
-    var plan = weekPlan(mondayOf(date));
-    if (!plan.city) return plan.note || "No clinic that week";
     var note = closedDays[ymd(date)];
-    return note === undefined ? null : (note || "Closed");
+    if (note !== undefined) return note || "Closed";
+    var monday = mondayOf(date);
+    var override = weekOverrides[ymd(monday)];
+    if (override && !placesInWeek(monday).length) return override.note || "No clinic that week";
+    return null;
+  }
+
+  /* Every session on a day, in time order: { place, from, to }. A session
+     marked every: "week" runs even in its place's off week, unless the front
+     desk named the places for that week, which means exactly what it says. */
+  function sessionsOn(date) {
+    if (closureOn(date)) return [];
+    var monday = mondayOf(date);
+    var running = placesInWeek(monday);
+    var named = !!weekOverrides[ymd(monday)];
+    var want = SHORT_DAYS[date.getDay()].toLowerCase();
+    var out = [];
+    scheduled().forEach(function (place) {
+      var runs = running.indexOf(place) !== -1;
+      (place.sessions || []).forEach(function (session) {
+        if (String(session.day).slice(0, 3).toLowerCase() !== want) return;
+        if (!runs && !(session.every === "week" && !named)) return;
+        out.push({ place: place, from: session.from, to: session.to });
+      });
+    });
+    return out.sort(function (a, b) { return String(a.from) < String(b.from) ? -1 : 1; });
+  }
+
+  function hours(session) { return session.from + "\u2013" + session.to; }
+
+  /* What to call a week: the towns it runs in where they are known, the places
+     themselves where they are not. */
+  function weekLabel(monday) {
+    var places = placesInWeek(monday);
+    if (!places.length) return "No clinic";
+    var cities = [];
+    places.forEach(function (place) {
+      var city = (place.city || "").trim();
+      var name = city || place.short || place.name;
+      if (cities.indexOf(name) === -1) cities.push(name);
+    });
+    return cities.join(" \u00b7 ");
   }
 
   function rangeOf(monday) {
-    var sat = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 5);
+    var sat = addDays(monday, 5);
     var tail = "Sat " + sat.getDate() + " " + SHORT[sat.getMonth()];
     return monday.getMonth() === sat.getMonth()
       ? "Mon " + monday.getDate() + " \u2013 " + tail
@@ -135,108 +189,157 @@
     });
   }
 
+  function row(className, left, right) {
+    var el = document.createElement("div");
+    el.className = className;
+    var k = document.createElement("span");
+    k.className = "appt__t appt__t--wide";
+    k.textContent = left;
+    var b = document.createElement("span");
+    b.className = "appt__b";
+    b.textContent = right;
+    el.appendChild(k);
+    el.appendChild(b);
+    return el;
+  }
+
   (function rotation() {
     var now = new Date();
     var thisWeek = mondayOf(now);
     var nextWeek = addWeeks(thisWeek, 1);
     var shutToday = closureOn(now);
+    var todays = sessionsOn(now);
 
-    fill("[data-rota-city='now']", cityLabel(thisWeek));
+    fill("[data-rota-city='now']", weekLabel(thisWeek));
     fill("[data-rota-when='now']", rangeOf(thisWeek));
-    fill("[data-rota-city='next']", cityLabel(nextWeek));
+    fill("[data-rota-city='next']", weekLabel(nextWeek));
     fill("[data-rota-when='next']", rangeOf(nextWeek));
-    fill("[data-rota-heading]", cityOf(thisWeek)
-      ? "This week in " + cityOf(thisWeek)
+    fill("[data-rota-heading]", placesInWeek(thisWeek).length
+      ? "This week in " + weekLabel(thisWeek)
       : "No clinic this week");
-    fill("[data-rota-next-label]", "Next week \u00b7 " + cityLabel(nextWeek));
+    fill("[data-rota-next-label]", "Next week \u00b7 " + weekLabel(nextWeek));
     fill("[data-today-line]", shutToday
       ? longDate(now) + " \u00b7 " + shutToday + " \u00b7 no clinic today"
-      : longDate(now) + " \u00b7 " + cityOf(thisWeek) + " week \u00b7 clinic opens 09:00");
+      : longDate(now) + " \u00b7 " + (todays.length
+          ? todays.map(function (s) { return (s.place.short || s.place.name) + " " + hours(s); }).join(" \u00b7 ")
+          : "no sessions today"));
 
-    // the marketing day card: the next Thursday the clinic is actually open
-    var thursday = new Date(thisWeek.getFullYear(), thisWeek.getMonth(), thisWeek.getDate() + 3);
-    for (var hop = 0; hop < 26 && (thursday < now || closureOn(thursday)); hop++) {
-      thursday = new Date(thursday.getFullYear(), thursday.getMonth(), thursday.getDate() + 7);
+    // the day card on the public page: the next day with a session on it
+    var ahead = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    var next = null;
+    for (var hop = 0; hop < 120 && !next; hop++) {
+      var found = sessionsOn(ahead);
+      if (found.length) next = { date: ahead, session: found[0] };
+      else ahead = addDays(ahead, 1);
     }
-    fill("[data-hero-day]", DAYS[thursday.getDay()] + ", " + thursday.getDate() + " " + MONTHS[thursday.getMonth()]);
-    fill("[data-hero-city]", cityLabel(mondayOf(thursday)) + " \u00b7 2 left");
+    if (next) {
+      fill("[data-hero-day]", longDate(next.date));
+      fill("[data-hero-city]", (next.session.place.short || next.session.place.name) + " \u00b7 " + hours(next.session));
+    }
 
     var list = document.querySelector("[data-weeks]");
     if (list) {
       list.textContent = "";
       for (var i = 0; i < 6; i++) {
         var monday = addWeeks(thisWeek, i);
-        var plan = weekPlan(monday);
+        var places = placesInWeek(monday);
         var card = document.createElement("div");
-        card.className = "week" + (i === 0 ? " week--now" : "")
-          + (plan.city === CITIES[1] ? " week--cdo" : "")
-          + (plan.city ? "" : " week--shut");
+        card.className = "week" + (i === 0 ? " week--now" : "") + (places.length ? "" : " week--shut");
         var when = document.createElement("div");
         when.className = "week__k";
         when.textContent = rangeOf(monday);
         var where = document.createElement("div");
         where.className = "week__c";
-        where.textContent = plan.city || SHUT;
+        where.textContent = places.length
+          ? places.map(function (p) { return p.short || p.name; }).join(", ")
+          : "Closed";
         card.appendChild(when);
         card.appendChild(where);
-        if (plan.note) {
+        var note = weekNote(monday);
+        if (note) {
           var why = document.createElement("div");
           why.className = "week__n";
-          why.textContent = plan.note;
+          why.textContent = note;
           card.appendChild(why);
         }
         list.appendChild(card);
       }
     }
 
-    /* The closures the front desk should have in mind: the next eight weeks,
-       a shut week as one line and a shut day as its own. Sundays never appear
-       — the clinic week is Monday to Saturday, so a closed Sunday is just a
-       Sunday. */
-    var shut = document.querySelector("[data-closures]");
-    if (shut) {
-      shut.textContent = "";
-      var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-      var found = 0;
-
-      function closureRow(when, why) {
-        var row = document.createElement("div");
-        row.className = "appt";
-        var k = document.createElement("span");
-        k.className = "appt__t appt__t--wide";
-        k.textContent = when;
-        var b = document.createElement("span");
-        b.className = "appt__b";
-        b.textContent = why;
-        row.appendChild(k);
-        row.appendChild(b);
-        shut.appendChild(row);
-        found++;
+    /* The week the front desk is working: every session, day by day. */
+    var week = document.querySelector("[data-week-sessions]");
+    if (week) {
+      week.textContent = "";
+      var any = 0;
+      for (var d = 0; d < 6; d++) {                 // Monday to Saturday
+        var day = addDays(thisWeek, d);
+        var shut = closureOn(day);
+        var on = sessionsOn(day);
+        if (shut) {
+          week.appendChild(row("appt", SHORT_DAYS[day.getDay()] + " " + day.getDate() + " " + SHORT[day.getMonth()], shut));
+          any++;
+        } else {
+          on.forEach(function (session) {
+            week.appendChild(row("appt" + (ymd(day) === ymd(now) ? " appt--now" : ""),
+              SHORT_DAYS[day.getDay()] + " " + day.getDate() + " " + SHORT[day.getMonth()],
+              session.place.name + " \u00b7 " + hours(session)));
+            any++;
+          });
+        }
       }
+      if (!any) {
+        var none = document.createElement("p");
+        none.className = "panel__hint";
+        none.textContent = "No sessions this week.";
+        week.appendChild(none);
+      }
+    }
 
+    /* The places themselves, for anyone checking what the file says. */
+    var places = document.querySelector("[data-places]");
+    if (places) {
+      places.textContent = "";
+      PLACES.forEach(function (place) {
+        var when = byAppointment(place)
+          ? "By appointment"
+          : (place.every === "other" ? "Every other week (" + (place.weeks === "B" ? "B" : "A") + ") \u00b7 " : "Every week \u00b7 ")
+            + (place.sessions || []).map(function (s) { return s.day + " " + hours(s); }).join(", ");
+        places.appendChild(row("appt", place.short || place.name, place.name + " \u2014 " + when));
+      });
+    }
+
+    /* The closures the front desk should have in mind: the next eight weeks, a
+       shut week as one line and a shut day as its own. Sundays never appear —
+       the clinic week is Monday to Saturday. */
+    var shutList = document.querySelector("[data-closures]");
+    if (shutList) {
+      shutList.textContent = "";
+      var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      var found2 = 0;
       for (var w = 0; w < 8; w++) {
-        var monday = addWeeks(thisWeek, w);
-        var plan = weekPlan(monday);
-        if (!plan.city) {
-          closureRow(rangeOf(monday), plan.note || "No clinic that week");
+        var monday2 = addWeeks(thisWeek, w);
+        if (!placesInWeek(monday2).length) {
+          shutList.appendChild(row("appt", rangeOf(monday2), weekNote(monday2) || "No clinic that week"));
+          found2++;
           continue;
         }
-        for (var d = 0; d < 6; d++) {                 // Monday to Saturday
-          var day = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + d);
-          if (day < today) continue;
-          var why = closedDays[ymd(day)];
-          if (why !== undefined) {
-            closureRow(DAYS[day.getDay()].slice(0, 3) + " " + day.getDate() + " " + SHORT[day.getMonth()],
-              why || "Closed");
+        for (var dd = 0; dd < 6; dd++) {
+          var day2 = addDays(monday2, dd);
+          if (day2 < today) continue;
+          var why2 = closedDays[ymd(day2)];
+          if (why2 !== undefined) {
+            shutList.appendChild(row("appt",
+              SHORT_DAYS[day2.getDay()] + " " + day2.getDate() + " " + SHORT[day2.getMonth()],
+              why2 || "Closed"));
+            found2++;
           }
         }
       }
-
-      if (!found) {
-        var none = document.createElement("p");
-        none.className = "panel__hint";
-        none.textContent = "No closures in the next eight weeks.";
-        shut.appendChild(none);
+      if (!found2) {
+        var none2 = document.createElement("p");
+        none2.className = "panel__hint";
+        none2.textContent = "No closures in the next eight weeks.";
+        shutList.appendChild(none2);
       }
     }
   })();
@@ -399,10 +502,10 @@
 
   /* --- clinic days: the editor for assets/schedule.js --------------------- */
   /* The prototype has nowhere to save to, so this screen does the next honest
-     thing: you pick the weeks and the closed days here, and it writes the file
-     out for you to paste into assets/schedule.js. It says so on the page. The
-     alternative — a screen that looks like it saves and only remembers inside
-     this browser — would show the front desk a holiday no patient ever sees. */
+     thing: you set the weeks and the closed days here, and it writes the file
+     out for you to paste into assets/schedule.js. It says so on the page. A
+     screen that looked like it saved would show the front desk a holiday no
+     patient ever sees. */
   var editor = document.querySelector("[data-schedule-editor]");
   if (editor) {
     var weekRows = editor.querySelector("[data-schedule-weeks]");
@@ -420,21 +523,41 @@
       return '"' + String(text).replace(/\\/g, "\\\\").replace(/"/g, '\\"') + '"';
     }
 
+    function placeOut(place) {
+      var bits = ["name: " + quote(place.name), "short: " + quote(place.short || place.name),
+                  "city: " + quote(place.city || ""), "every: " + quote(place.every || "week")];
+      if (place.every === "other") bits.push("weeks: " + quote(place.weeks === "B" ? "B" : "A"));
+      var sessions = (place.sessions || []).map(function (s) {
+        return "{ day: " + quote(s.day) + ", from: " + quote(s.from) + ", to: " + quote(s.to)
+          + (s.every ? ", every: " + quote(s.every) : "") + " }";
+      });
+      return "    { " + bits.join(", ") + ",\n      sessions: ["
+        + (sessions.length ? "\n        " + sessions.join(",\n        ") + "\n      " : "") + "] },";
+    }
+
     function compose() {
       var closedOut = days.filter(function (d) { return d.date; }).sort(function (a, b) {
         return a.date < b.date ? -1 : a.date > b.date ? 1 : 0;
       }).map(function (d) {
         return "    { date: " + quote(d.date) + (d.note ? ", note: " + quote(d.note) : "") + " },";
       });
+
       var weeksOut = [];
-      Array.prototype.forEach.call(weekRows.querySelectorAll("[data-week-monday]"), function (row) {
-        var pick = row.querySelector("select").value;
-        if (pick === "rota") return;
-        var note = row.querySelector("input").value.trim();
-        weeksOut.push("    { monday: " + quote(row.getAttribute("data-week-monday"))
-          + ", city: " + quote(pick) + (note ? ", note: " + quote(note) : "") + " },");
+      Array.prototype.forEach.call(weekRows.querySelectorAll("[data-week-monday]"), function (rowEl) {
+        var monday = parseYmd(rowEl.getAttribute("data-week-monday"));
+        var picked = Array.prototype.filter.call(rowEl.querySelectorAll("[data-place]"), function (b) {
+          return b.getAttribute("aria-pressed") === "true";
+        }).map(function (b) { return b.getAttribute("data-place"); });
+        var cadence = placesInWeek(monday).map(function (p) { return p.short || p.name; });
+        var changed = picked.length !== cadence.length || picked.some(function (short, i) { return short !== cadence[i]; });
+        var note = rowEl.querySelector("input").value.trim();
+        if (!changed && !note) return;
+        weeksOut.push("    { monday: " + quote(ymd(monday)) + ", places: ["
+          + picked.map(quote).join(", ") + "]" + (note ? ", note: " + quote(note) : "") + " },");
       });
-      out.textContent = "window.CLINIC_SCHEDULE = {\n\n  closed: [\n"
+
+      out.textContent = "window.CLINIC_SCHEDULE = {\n\n  places: [\n"
+        + PLACES.map(placeOut).join("\n") + "\n  ],\n\n  closed: [\n"
         + (closedOut.length ? closedOut.join("\n") + "\n" : "")
         + "  ],\n\n  weeks: [\n"
         + (weeksOut.length ? weeksOut.join("\n") + "\n" : "")
@@ -444,18 +567,18 @@
     function drawClosed() {
       closedRows.textContent = "";
       days.forEach(function (entry, index) {
-        var row = document.createElement("div");
-        row.className = "editrow";
+        var rowEl = document.createElement("div");
+        rowEl.className = "editrow";
 
         var when = document.createElement("input");
         when.type = "date";
-                when.value = entry.date;
+        when.value = entry.date;
         when.setAttribute("aria-label", "Closed date");
         when.addEventListener("change", function () { entry.date = when.value; compose(); });
 
         var why = document.createElement("input");
         why.type = "text";
-                why.placeholder = "Reason \u2014 e.g. Christmas Day";
+        why.placeholder = "Reason \u2014 e.g. Christmas Day";
         why.value = entry.note || "";
         why.setAttribute("aria-label", "Reason");
         why.addEventListener("input", function () { entry.note = why.value; compose(); });
@@ -470,10 +593,10 @@
           compose();
         });
 
-        row.appendChild(when);
-        row.appendChild(why);
-        row.appendChild(drop);
-        closedRows.appendChild(row);
+        rowEl.appendChild(when);
+        rowEl.appendChild(why);
+        rowEl.appendChild(drop);
+        closedRows.appendChild(rowEl);
       });
       if (!days.length) {
         var none = document.createElement("p");
@@ -483,47 +606,52 @@
       }
     }
 
+    /* One row per week, one toggle per place. The toggles start on whatever
+       the cadence says, so a week nobody touches writes nothing to the file. */
     function drawWeeks() {
       var start = mondayOf(new Date());
       weekRows.textContent = "";
       for (var i = 0; i < WEEKS_SHOWN; i++) {
         var monday = addWeeks(start, i);
-        var key = ymd(monday);
-        var plan = weekPlans[key];
-        var rota = CITIES[((weekIndex(monday) % 2) + 2) % 2];
+        var running = placesInWeek(monday);
+        var override = weekOverrides[ymd(monday)];
 
-        var row = document.createElement("div");
-        row.className = "editrow";
-        row.setAttribute("data-week-monday", key);
+        var rowEl = document.createElement("div");
+        rowEl.className = "editrow";
+        rowEl.setAttribute("data-week-monday", ymd(monday));
 
         var when = document.createElement("span");
         when.className = "editrow__k";
         when.textContent = rangeOf(monday);
+        rowEl.appendChild(when);
 
-        var pick = document.createElement("select");
-                pick.setAttribute("aria-label", "Clinic for " + rangeOf(monday));
-        [["rota", "Rotation \u2014 " + rota], [CITIES[0], CITIES[0]], [CITIES[1], CITIES[1]], ["Closed", "Closed all week"]]
-          .forEach(function (option) {
-            var el = document.createElement("option");
-            el.value = option[0];
-            el.textContent = option[1];
-            pick.appendChild(el);
+        var picks = document.createElement("span");
+        picks.className = "editrow__picks";
+        scheduled().forEach(function (place) {
+          var short = place.short || place.name;
+          var toggle = document.createElement("button");
+          toggle.type = "button";
+          toggle.className = "tag tag--toggle";
+          toggle.setAttribute("data-place", short);
+          toggle.setAttribute("aria-pressed", running.indexOf(place) !== -1 ? "true" : "false");
+          toggle.textContent = short;
+          toggle.addEventListener("click", function () {
+            toggle.setAttribute("aria-pressed", toggle.getAttribute("aria-pressed") === "true" ? "false" : "true");
+            compose();
           });
-        pick.value = plan ? (plan.city || "Closed") : "rota";
+          picks.appendChild(toggle);
+        });
+        rowEl.appendChild(picks);
 
         var note = document.createElement("input");
         note.type = "text";
-                note.placeholder = "Why \u2014 shown to patients";
-        note.value = plan ? plan.note : "";
+        note.placeholder = "Why \u2014 shown to patients";
+        note.value = override ? override.note : "";
         note.setAttribute("aria-label", "Why");
-
-        pick.addEventListener("change", compose);
         note.addEventListener("input", compose);
+        rowEl.appendChild(note);
 
-        row.appendChild(when);
-        row.appendChild(pick);
-        row.appendChild(note);
-        weekRows.appendChild(row);
+        weekRows.appendChild(rowEl);
       }
     }
 
