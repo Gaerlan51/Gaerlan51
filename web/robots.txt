@@ -8,6 +8,10 @@
 # carries its own noindex tag; this file is the belt to that pair of braces.
 #
 # Prefix matching means /clinic/today also covers /clinic/today.html.
+#
+# Since scripts/build-public.py, those pages are no longer published at all —
+# the deploy does not contain them. The rules stay as a second line of defence
+# in case a page is ever put back, and cost nothing while the paths 404.
 
 User-agent: *
 Allow: /
