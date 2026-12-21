@@ -26,12 +26,18 @@ users.
 
 `grep -rn '\[[A-Z]' web/clinic/` lists what is left. As of this commit:
 
-- the clinic days for each city — in **two** places that must agree:
-  `CLINIC_DAYS` in `web/clinic/assets/clinic.js` and `CLINIC_DAYS` in
-  `scripts/week-post.py`. The page and the posts both read them from there, so
-  nothing else needs editing.
-- clinic phone, clinic email, clinic hours. Street addresses are deliberately
-  not on the page — the exact address goes in the clinic's reply.
+- clinic phone and clinic email. Street addresses are deliberately not on the
+  page — the exact address goes in the clinic's reply.
+
+The seven clinics and their days are **not** placeholders: they live as
+`data-days` attributes on the options of the city picker in
+`web/clinic/index.html`, and both the line under the picker and the list
+beside the form are rendered from them. Change a clinic's hours there and
+nothing else needs editing.
+
+`CLINIC_DAYS` in `scripts/week-post.py` still carries the two-city rotation
+and is out of step with those seven clinics until the alternating weeks are
+pinned down.
 - `[PRC NUMBER]`, `[PTR NUMBER]` on the practitioner card
 - `[PAYMENT CHANNEL]` and `[NOTICE PERIOD]` in the FAQ
 - in `privacy.html`: `[NOTICE DATE]`, `[DPO NAME]`, `[DPO EMAIL]`

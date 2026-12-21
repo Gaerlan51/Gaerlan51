@@ -24,16 +24,6 @@
   var ANCHOR = { y: 2026, m: 8, d: 7 };            // Mon 7 Sep 2026, Las Pinas
   var CITIES = ["Las Pi\u00f1as", "Cagayan de Oro"];
 
-  /* --- the clinic days ---------------------------------------------------
-     Each city runs on its own days. They live here, in one place, because
-     three parts of the page say them: the list beside the request form, the
-     hint under the city picker, and nothing else should ever hard-code them.
-     Fill both strings in and the page follows — leave a bracketed placeholder
-     and the page shows the placeholder rather than inventing a schedule. */
-  var CLINIC_DAYS = {
-    "Las Pi\u00f1as": "[LAS PI\u00d1AS CLINIC DAYS]",
-    "Cagayan de Oro": "[CDO CLINIC DAYS]"
-  };
   var DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
   var MONTHS = ["January", "February", "March", "April", "May", "June", "July",
                 "August", "September", "October", "November", "December"];
@@ -187,33 +177,49 @@
     group(queue, "data-message", function (value) { showOnly("message-panel", value); });
   }
 
-  /* --- clinic days --------------------------------------------------------- */
+  /* --- clinic days ---------------------------------------------------------
+     The clinics and their days are written once, as data-days attributes on
+     the options of the city picker in index.html. This reads them from there:
+     a line under the picker that follows the choice, and the list beside the
+     form. One place to edit when a clinic changes its hours, and no way for
+     the two to disagree. */
   (function () {
-    var cells = document.querySelectorAll("[data-clinic-days]");
-    for (var i = 0; i < cells.length; i++) {
-      var city = cells[i].getAttribute("data-clinic-days");
-      if (CLINIC_DAYS[city]) cells[i].textContent = CLINIC_DAYS[city];
-    }
-
     var picker = document.getElementById("enq-city");
-    var hint = document.getElementById("enq-city-days");
-    if (!picker || !hint) return;
+    if (!picker) return;
 
-    function saysDays() {
-      var choice = picker.value;
-      if (CLINIC_DAYS[choice]) {
-        hint.textContent = choice + ": " + CLINIC_DAYS[choice];
-        return;
-      }
-      /* "Either \u2014 whichever is sooner": both, so nobody has to switch the
-         picker back and forth to compare. */
-      hint.textContent = CITIES.map(function (city) {
-        return city + ": " + CLINIC_DAYS[city];
-      }).join(" \u00b7 ");
+    var hint = document.getElementById("enq-city-days");
+    if (hint) {
+      picker.addEventListener("change", function () {
+        var chosen = picker.options[picker.selectedIndex];
+        hint.textContent = chosen ? (chosen.getAttribute("data-days") || "") : "";
+      });
+      var first = picker.options[picker.selectedIndex];
+      if (first) hint.textContent = first.getAttribute("data-days") || "";
     }
 
-    picker.addEventListener("change", saysDays);
-    saysDays();
+    var list = document.querySelector("[data-clinic-list]");
+    if (!list) return;
+    var rows = document.createDocumentFragment();
+    var groups = picker.querySelectorAll("optgroup");
+    for (var g = 0; g < groups.length; g++) {
+      if (groups[g].label === "Not sure") continue;
+      var options = groups[g].querySelectorAll("option");
+      for (var o = 0; o < options.length; o++) {
+        var row = document.createElement("div");
+        var dt = document.createElement("dt");
+        dt.textContent = options[o].textContent;
+        var dd = document.createElement("dd");
+        dd.textContent = options[o].getAttribute("data-days") || "";
+        row.appendChild(dt);
+        row.appendChild(dd);
+        rows.appendChild(row);
+      }
+    }
+    /* The first row is the "pick one on the form" fallback, which is what a
+       visitor without JavaScript keeps. With JavaScript they get the clinics
+       themselves, so it goes. */
+    if (list.firstElementChild) list.removeChild(list.firstElementChild);
+    list.insertBefore(rows, list.firstChild);
   })();
 
   /* --- enquiry form ------------------------------------------------------- */
