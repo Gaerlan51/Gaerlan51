@@ -340,6 +340,7 @@ a:hover { color: var(--accent); }
 .field { display: flex; flex-direction: column; gap: .45rem; }
 .field > label { font-size: var(--step--1); font-weight: 500; }
 .field__opt { font-weight: 400; color: var(--ink-3); }
+.notice { margin-top: 1.5rem; padding: .85rem 1.1rem; border: 1px solid var(--draft-line); border-radius: var(--radius-s); background: var(--draft-soft); color: var(--draft-ink); font-size: var(--step--1); line-height: 1.55; }
 .daycard__note { font-size: var(--step--2); line-height: 1.5; color: var(--ink-3); margin-top: 1rem; }
 .field__hint { font-size: var(--step--2); line-height: 1.5; color: var(--ink-2); margin: -.1rem 0 .15rem; }
 input[type="text"], input[type="tel"], input[type="email"], input[type="password"], select, textarea {

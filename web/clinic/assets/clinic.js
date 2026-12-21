@@ -102,6 +102,35 @@
        by itself. */
     var WEEK_A = { y: 2026, m: 11, d: 21 };        // Mon 21 Dec 2026
 
+    /* Days every clinic is closed. Dates, not rules, because a holiday the
+       clinic takes off is a decision rather than a calculation. Add to this
+       list and the notice and the week cards both follow. */
+    var CLOSED = ["2026-12-24", "2026-12-25", "2026-12-30", "2026-12-31", "2027-01-01"];
+
+    function closedDates() {
+      return CLOSED.map(function (text) {
+        var bits = text.split("-");
+        return new Date(+bits[0], +bits[1] - 1, +bits[2]);
+      }).sort(function (a, b) { return a - b; });
+    }
+
+    function sayDates(dates) {
+      /* "24, 25, 30 and 31 December \u00b7 1 January" \u2014 the month named once
+         per run of dates in it, and "and" before the last of each run. */
+      var runs = [];
+      dates.forEach(function (date) {
+        var last = runs[runs.length - 1];
+        if (last && last.month === date.getMonth()) last.days.push(date.getDate());
+        else runs.push({ month: date.getMonth(), days: [date.getDate()] });
+      });
+      return runs.map(function (run) {
+        var days = run.days.length > 1
+          ? run.days.slice(0, -1).join(", ") + " and " + run.days[run.days.length - 1]
+          : run.days[0];
+        return days + " " + MONTHS[run.month];
+      }).join(", and ");
+    }
+
     function weekLetter(monday) {
       var a = Date.UTC(WEEK_A.y, WEEK_A.m, WEEK_A.d);
       var m = Date.UTC(monday.getFullYear(), monday.getMonth(), monday.getDate());
@@ -135,6 +164,16 @@
       return el;
     }
 
+    var ahead = closedDates().filter(function (date) {
+      return date >= new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    });
+    var notice = document.querySelector("[data-closed-dates]");
+    if (notice && ahead.length) {
+      notice.textContent = "Every clinic is closed on " + sayDates(ahead)
+        + ". A request sent on those days still reaches the front desk and is answered when the clinic reopens.";
+      notice.hidden = false;
+    }
+
     var list = document.querySelector("[data-weeks]");
     if (list) {
       var clinics = scheduled();
@@ -150,8 +189,13 @@
           var letter = weekLetter(monday);
           var open = clinics.filter(function (clinic) { return clinic.week === letter; })
                             .map(function (clinic) { return clinic.name; });
-          list.appendChild(card(rangeOf(monday),
-            open.length ? open.join(" · ") : "By appointment only", i === 0));
+          var saturday = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 5);
+          var shut = closedDates().filter(function (date) {
+            return date >= monday && date <= saturday;
+          });
+          var body = open.length ? open.join(" · ") : "By appointment only";
+          if (shut.length) body += " — closed " + sayDates(shut);
+          list.appendChild(card(rangeOf(monday), body, i === 0));
         }
         fill("[data-rota-heading]", "Which clinics are open, week by week");
       } else {
