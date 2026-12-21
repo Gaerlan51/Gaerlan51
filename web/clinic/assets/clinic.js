@@ -23,6 +23,17 @@
      anchor to the first Monday of the new pattern and it is right again. */
   var ANCHOR = { y: 2026, m: 8, d: 7 };            // Mon 7 Sep 2026, Las Pinas
   var CITIES = ["Las Pi\u00f1as", "Cagayan de Oro"];
+
+  /* --- the clinic days ---------------------------------------------------
+     Each city runs on its own days. They live here, in one place, because
+     three parts of the page say them: the list beside the request form, the
+     hint under the city picker, and nothing else should ever hard-code them.
+     Fill both strings in and the page follows — leave a bracketed placeholder
+     and the page shows the placeholder rather than inventing a schedule. */
+  var CLINIC_DAYS = {
+    "Las Pi\u00f1as": "[LAS PI\u00d1AS CLINIC DAYS]",
+    "Cagayan de Oro": "[CDO CLINIC DAYS]"
+  };
   var DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
   var MONTHS = ["January", "February", "March", "April", "May", "June", "July",
                 "August", "September", "October", "November", "December"];
@@ -175,6 +186,35 @@
   if (queue) {
     group(queue, "data-message", function (value) { showOnly("message-panel", value); });
   }
+
+  /* --- clinic days --------------------------------------------------------- */
+  (function () {
+    var cells = document.querySelectorAll("[data-clinic-days]");
+    for (var i = 0; i < cells.length; i++) {
+      var city = cells[i].getAttribute("data-clinic-days");
+      if (CLINIC_DAYS[city]) cells[i].textContent = CLINIC_DAYS[city];
+    }
+
+    var picker = document.getElementById("enq-city");
+    var hint = document.getElementById("enq-city-days");
+    if (!picker || !hint) return;
+
+    function saysDays() {
+      var choice = picker.value;
+      if (CLINIC_DAYS[choice]) {
+        hint.textContent = choice + ": " + CLINIC_DAYS[choice];
+        return;
+      }
+      /* "Either \u2014 whichever is sooner": both, so nobody has to switch the
+         picker back and forth to compare. */
+      hint.textContent = CITIES.map(function (city) {
+        return city + ": " + CLINIC_DAYS[city];
+      }).join(" \u00b7 ");
+    }
+
+    picker.addEventListener("change", saysDays);
+    saysDays();
+  })();
 
   /* --- enquiry form ------------------------------------------------------- */
   /* Two modes, decided by whether the form's action is still a placeholder.

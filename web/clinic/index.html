@@ -49,7 +49,6 @@
       </div>
       <div class="stats">
         <div><div class="stat__n">Every other week</div><div class="stat__l">In Las Piñas, then Cagayan de Oro</div></div>
-        <div><div class="stat__n">60 min</div><div class="stat__l">Full acupuncture session</div></div>
         <div><div class="stat__n">2 reminders</div><div class="stat__l">Before every visit, by SMS</div></div>
       </div>
     </div>
@@ -60,10 +59,10 @@
         <span class="chip chip--ok" data-hero-city>Las Piñas</span>
       </div>
       <div class="slot"><span class="slot__t">09:00</span><span class="slot__b">Consultation</span><span class="chip">Booked</span></div>
-      <div class="slot"><span class="slot__t">10:30</span><span class="slot__b">Acupuncture · 60 min</span><span class="chip">Booked</span></div>
+      <div class="slot"><span class="slot__t">10:30</span><span class="slot__b">Acupuncture session</span><span class="chip">Booked</span></div>
       <div class="slot slot--mine">
         <span class="slot__t">14:00</span>
-        <span class="slot__b">Acupuncture · 60 min<small>Dr. Inciong · the city shown above</small></span>
+        <span class="slot__b">Acupuncture session<small>Dr. Inciong · the city shown above</small></span>
         <span class="chip">Yours</span>
       </div>
       <div class="slot slot--open"><span class="slot__t">15:30</span><span class="slot__b">Open</span><a href="#enquire">Request</a></div>
@@ -115,7 +114,7 @@
           <div class="week__c">Cagayan de Oro</div>
         </div>
       </div>
-      <p class="panel__hint" style="margin-top: 1.5rem;">Monday to Saturday in both cities. This calendar works itself out from the rotation, so it is never out of date — but a public holiday or a changed week is announced here and in your reminder.</p>
+      <p class="panel__hint" style="margin-top: 1.5rem;">Each clinic has its own days — they are listed beside the request form, and the form shows them when you pick a city. This calendar works itself out from the rotation, so it is never out of date — but a public holiday or a changed week is announced here and in your reminder.</p>
     </div>
   </section>
 
@@ -157,7 +156,7 @@
         <article class="card">
           <div class="card__meta">TREATMENT</div>
           <h3>Medical acupuncture</h3>
-          <p>Acupuncture given by a physician as part of a medical plan. A full session runs 60 minutes with a buffer either side, so nobody is rushed out of the room.</p>
+          <p>Acupuncture given by a physician as part of a medical plan. Time is left either side of a session, so nobody is rushed out of the room.</p>
         </article>
         <article class="card">
           <div class="card__meta">EVALUATION</div>
@@ -304,11 +303,11 @@
         <h2>Tell us roughly when, and we will find the slot.</h2>
         <p class="lede">This reaches the front desk, not a booking robot. You will get a reply with real openings — nothing is reserved until you say yes.</p>
         <dl class="contactlist">
-          <div><dt>Las Piñas</dt><dd>[LAS PIÑAS ADDRESS]</dd></div>
-          <div><dt>Cagayan<br>de Oro</dt><dd>[CDO ADDRESS]</dd></div>
+          <div><dt>Las Piñas</dt><dd data-clinic-days="Las Piñas">[LAS PIÑAS CLINIC DAYS]</dd></div>
+          <div><dt>Cagayan<br>de Oro</dt><dd data-clinic-days="Cagayan de Oro">[CDO CLINIC DAYS]</dd></div>
           <div><dt>Phone</dt><dd class="mono">[CLINIC PHONE]</dd></div>
           <div><dt>Email</dt><dd>[CLINIC EMAIL]</dd></div>
-          <div><dt>Hours</dt><dd>Monday to Saturday, [CLINIC HOURS], in whichever city that week.</dd></div>
+          <div><dt>Hours</dt><dd>[CLINIC HOURS], in whichever city the clinic is that week. The exact address is confirmed in our reply.</dd></div>
         </dl>
       </div>
 
@@ -330,6 +329,7 @@
               <option>Cagayan de Oro</option>
               <option>Either — whichever is sooner</option>
             </select>
+            <p class="field__hint" id="enq-city-days">[LAS PIÑAS CLINIC DAYS]</p>
           </div>
           <div class="field">
             <label for="enq-service">What do you need?</label>

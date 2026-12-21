@@ -26,6 +26,13 @@ CITIES = ["Las Piñas", "Cagayan de Oro"]
 
 BOOKING_URL = "[BOOKING URL]"         # e.g. https://drinciongclinic.ph/clinic/#enquire
 
+# Each city runs on its own days. Fill these in and every post follows; the
+# same two strings live in web/clinic/assets/clinic.js as CLINIC_DAYS.
+CLINIC_DAYS = {
+    "Las Piñas": "[LAS PIÑAS CLINIC DAYS]",
+    "Cagayan de Oro": "[CDO CLINIC DAYS]",
+}
+
 
 def monday_of(day: dt.date) -> dt.date:
     return day - dt.timedelta(days=day.weekday())
@@ -48,9 +55,9 @@ def post(monday: dt.date) -> str:
     city = city_for(monday)
     other = CITIES[1] if city == CITIES[0] else CITIES[0]
     return "\n".join([
-        f"📍 This week we are in {city} — {span(monday)}, Monday to Saturday.",
+        f"📍 This week we are in {city} — {span(monday)}. Clinic days: {CLINIC_DAYS[city]}.",
         "",
-        "Acupuncture, traditional Chinese medicine and consultation, with Dr. Inciong.",
+        "Consultation, medical acupuncture and rehabilitation, with Dr. Inciong.",
         "",
         f"To ask for a slot, use the form on our site: {BOOKING_URL}",
         "It takes a minute and it reaches the front desk, not a robot — a person",

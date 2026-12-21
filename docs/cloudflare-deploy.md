@@ -26,10 +26,12 @@ users.
 
 `grep -rn '\[[A-Z]' web/clinic/` lists what is left. As of this commit:
 
-- the three cities' details: Las Piñas address, Cagayan de Oro address, clinic
-  phone, clinic email, clinic hours
-- `[PRICE ON ENQUIRY]` on each service card — a figure, or leave as is if
-  prices really are quoted on enquiry
+- the clinic days for each city — in **two** places that must agree:
+  `CLINIC_DAYS` in `web/clinic/assets/clinic.js` and `CLINIC_DAYS` in
+  `scripts/week-post.py`. The page and the posts both read them from there, so
+  nothing else needs editing.
+- clinic phone, clinic email, clinic hours. Street addresses are deliberately
+  not on the page — the exact address goes in the clinic's reply.
 - `[PRC NUMBER]`, `[PTR NUMBER]` on the practitioner card
 - `[PAYMENT CHANNEL]` and `[NOTICE PERIOD]` in the FAQ
 - in `privacy.html`: `[NOTICE DATE]`, `[DPO NAME]`, `[DPO EMAIL]`
