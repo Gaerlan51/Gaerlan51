@@ -162,13 +162,16 @@
   function weekLabel(monday) {
     var places = placesInWeek(monday);
     if (!places.length) return "No clinic";
-    var cities = [];
+    /* Towns when every place in the week has one, the places themselves
+       otherwise — a half-filled list would read as though the clinic were in
+       a town called UPHD. */
+    var named = places.filter(function (place) { return (place.city || "").trim(); });
+    var labels = [];
     places.forEach(function (place) {
-      var city = (place.city || "").trim();
-      var name = city || place.short || place.name;
-      if (cities.indexOf(name) === -1) cities.push(name);
+      var label = named.length === places.length ? place.city.trim() : (place.short || place.name);
+      if (labels.indexOf(label) === -1) labels.push(label);
     });
-    return cities.join(" \u00b7 ");
+    return labels.join(" \u00b7 ");
   }
 
   function rangeOf(monday) {

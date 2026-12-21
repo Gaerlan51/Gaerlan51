@@ -33,14 +33,14 @@ window.CLINIC_SCHEDULE = {
 
   places: [
     {
-      name: "UPHD Medical Center", short: "UPHD", city: "", every: "other", weeks: "A",
+      name: "UPHD Medical Center", short: "UPHD", city: "", every: "other", weeks: "B",
       sessions: [
         { day: "Tue", from: "09:00", to: "17:00" },
         { day: "Thu", from: "09:00", to: "11:00" }
       ]
     },
     {
-      name: "LPCMC / City Med \u2014 PT and Rehab", short: "LPCMC", city: "Las Pi\u00f1as", every: "other", weeks: "A",
+      name: "LPCMC / City Med \u2014 PT and Rehab", short: "LPCMC", city: "Las Pi\u00f1as", every: "other", weeks: "B",
       sessions: [
         { day: "Mon", from: "09:00", to: "11:00" },
         { day: "Wed", from: "15:00", to: "17:00" },
@@ -48,13 +48,13 @@ window.CLINIC_SCHEDULE = {
       ]
     },
     {
-      name: "Binakayan Hospital Medical Center", short: "Binakayan", city: "", every: "other", weeks: "A",
+      name: "Binakayan Hospital Medical Center", short: "Binakayan", city: "", every: "other", weeks: "B",
       sessions: [
         { day: "Wed", from: "09:00", to: "11:00" }
       ]
     },
     {
-      name: "ACE Medical Center \u2014 CDO", short: "ACE", city: "Cagayan de Oro", every: "other", weeks: "B",
+      name: "ACE Medical Center \u2014 CDO", short: "ACE", city: "Cagayan de Oro", every: "other", weeks: "A",
       sessions: [
         { day: "Tue", from: "09:00", to: "12:00" },
         { day: "Thu", from: "09:00", to: "12:00" }
@@ -74,8 +74,7 @@ window.CLINIC_SCHEDULE = {
   ],
 
   weeks: [
-    // { monday: "2026-12-28", places: [], note: "Clinic closed between the holidays" },
-    // { monday: "2027-01-04", places: ["LPCMC", "UPHD"], note: "ACE week moved" },
+    { monday: "2026-12-21", places: ["ACE"], note: "In Cagayan de Oro two weeks running" },
   ]
 
 };
