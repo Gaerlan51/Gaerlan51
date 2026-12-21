@@ -35,9 +35,10 @@ The seven clinics and their days are **not** placeholders: they live as
 beside the form are rendered from them. Change a clinic's hours there and
 nothing else needs editing.
 
-`CLINIC_DAYS` in `scripts/week-post.py` still carries the two-city rotation
-and is out of step with those seven clinics until the alternating weeks are
-pinned down.
+The alternating weeks live in `WEEK_A` and `WEEK_OVERRIDES` in
+`web/clinic/assets/clinic.js`, and the holiday closures in `CLOSED` beside
+them. `scripts/week-post.py` carries the same three for the Facebook posts;
+when a clinic moves or a holiday is added, change both files.
 - `[PRC NUMBER]`, `[PTR NUMBER]` on the practitioner card
 - `[PAYMENT CHANNEL]` and `[NOTICE PERIOD]` in the FAQ
 - in `privacy.html`: `[NOTICE DATE]`, `[DPO NAME]`, `[DPO EMAIL]`

@@ -100,7 +100,17 @@
        calendar, because a week card that guesses would send somebody 30 km to
        a closed department. Fill every data-week in and the calendar appears
        by itself. */
-    var WEEK_A = { y: 2026, m: 11, d: 21 };        // Mon 21 Dec 2026
+    /* Week A is the Luzon week — UPHD, LPCMC / City Med and Binakayan — and
+       week B is Cagayan de Oro. Anchored to Monday 4 January 2027, which Bong
+       confirmed as a Las Piñas week.
+
+       WEEK_OVERRIDES is for the weeks the alternation does not describe. Over
+       the holidays the clinic sat in Cagayan de Oro two weeks running, so the
+       week of 21 December is B as well. Add a Monday here whenever a week
+       breaks the pattern; it beats moving the anchor, which would silently
+       rewrite every week after it. */
+    var WEEK_A = { y: 2027, m: 0, d: 4 };          // Mon 4 Jan 2027, Luzon
+    var WEEK_OVERRIDES = { "2026-12-21": "B" };
 
     /* Days every clinic is closed. Dates, not rules, because a holiday the
        clinic takes off is a decision rather than a calculation. Add to this
@@ -134,6 +144,10 @@
     function weekLetter(monday) {
       var a = Date.UTC(WEEK_A.y, WEEK_A.m, WEEK_A.d);
       var m = Date.UTC(monday.getFullYear(), monday.getMonth(), monday.getDate());
+      var key = monday.getFullYear() + "-"
+        + ("0" + (monday.getMonth() + 1)).slice(-2) + "-"
+        + ("0" + monday.getDate()).slice(-2);
+      if (WEEK_OVERRIDES[key]) return WEEK_OVERRIDES[key];
       var weeks = Math.round((m - a) / 604800000);
       return ((weeks % 2) + 2) % 2 === 0 ? "A" : "B";
     }
@@ -174,6 +188,17 @@
       notice.hidden = false;
     }
 
+    function appendByAppointment(into) {
+      /* These three keep no week of their own, so they belong beside the
+         calendar rather than inside it. */
+      var group = document.querySelector("#enq-city optgroup[label='By appointment']");
+      if (!group) return;
+      into.appendChild(card("By appointment, any week",
+        Array.prototype.map.call(group.querySelectorAll("option"), function (option) {
+          return option.textContent;
+        }).join(" \u00b7 "), false));
+    }
+
     var list = document.querySelector("[data-weeks]");
     if (list) {
       var clinics = scheduled();
@@ -197,18 +222,13 @@
           if (shut.length) body += " — closed " + sayDates(shut);
           list.appendChild(card(rangeOf(monday), body, i === 0));
         }
+        appendByAppointment(list);
         fill("[data-rota-heading]", "Which clinics are open, week by week");
       } else {
         for (var c = 0; c < clinics.length; c++) {
           list.appendChild(card(clinics[c].name, clinics[c].days, false));
         }
-        var byAppointment = document.querySelector("#enq-city optgroup[label='By appointment']");
-        if (byAppointment) {
-          list.appendChild(card("By appointment",
-            Array.prototype.map.call(byAppointment.querySelectorAll("option"), function (option) {
-              return option.textContent;
-            }).join(" · "), false));
-        }
+        appendByAppointment(list);
       }
     }
   })();
